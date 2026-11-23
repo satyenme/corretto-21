@@ -291,6 +291,18 @@ Amazon Corretto's packaging of the OpenJDK ${java_spec_version} debug symbols.
 %global extra_dist_cxxflags %(echo '%{?build_cxxflags}' | sed -E 's/-flto([a-zA-Z0-9=_,-]*)?//g; s/-ffat-lto-objects//g; s/-fexceptions//g')
 %endif
 
+# Build the combined cacerts (base JDK roots plus Amazon roots) the same way the non-AL installers do, and feed it to the build via
+# --with-cacerts-file below. The installed lib/security/cacerts is still replaced with a symlink to the OS trust store in the install 
+# section below; jlink reads the module copy, which this flag populates, so the native-runtime and jlink paths are handled independently.
+mkdir -p build/cacerts-tool
+javac -d build/cacerts-tool make/jdk/src/classes/build/tools/generatecacerts/*.java
+java -Dkeystore.pkcs12.certProtectionAlgorithm=NONE -Dkeystore.pkcs12.macAlgorithm=NONE \\
+    -cp build/cacerts-tool build.tools.generatecacerts.GenerateCacerts \\
+    src/java.base/share/data/cacerts \$(pwd)/corretto-cacerts
+keytool -importkeystore -noprompt \\
+    -srckeystore amazon-cacerts -srcstorepass changeit \\
+    -destkeystore \$(pwd)/corretto-cacerts -deststorepass ''
+
 bash ./configure \\
 %if "%{dist}" == ".amzn2027"
 %ifarch aarch64
@@ -316,6 +328,7 @@ bash ./configure \\
 %endif
         --with-jvm-features="zgc shenandoahgc" \\
         --with-version-feature="${java_spec_version}" \\
+        --with-cacerts-file="\$(pwd)/corretto-cacerts" \\
         --with-freetype=system \\
         --with-libjpeg=system \\
         --with-giflib=system \\
