@@ -124,6 +124,10 @@ BuildRequires: jpackage-utils
 %else
 BuildRequires: javapackages-filesystem
 %endif
+# Provides the OS trust store (/etc/pki/java/cacerts) that --with-cacerts-file reads
+# during the build, for all AL dists. Pin a specific version to make the baked cert
+# snapshot reproducible and to give a deliberate bump point when the CA bundle changes.
+BuildRequires: ca-certificates
 BuildRequires: autoconf
 BuildRequires: make
 BuildRequires: alsa-lib-devel
@@ -316,6 +320,7 @@ bash ./configure \\
 %endif
         --with-jvm-features="zgc shenandoahgc" \\
         --with-version-feature="${java_spec_version}" \\
+        --with-cacerts-file=%{_sysconfdir}/pki/java/cacerts \\
         --with-freetype=system \\
         --with-libjpeg=system \\
         --with-giflib=system \\
